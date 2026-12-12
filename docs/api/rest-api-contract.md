@@ -1875,6 +1875,43 @@ GET /api/v1/checkpoints
 
 ---
 
+## 9g. Infrastructure Endpoints
+
+> Infrastructure endpoints are NOT business endpoints — they carry no role/permission semantics and are exempt from RBAC. They still use the standard `ApiResponse` envelope.
+
+### 9g.1 Health Check
+
+```
+GET /api/v1/health
+```
+
+**Authentication:** None — public liveness/readiness probe.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "status": "ok",
+    "service": "ojt-dtr-system",
+    "environment": "development",
+    "timestamp": "2026-12-12T14:40:01.686Z",
+    "uptime_seconds": 4
+  }
+}
+```
+
+**Fields:**
+- `status` - Always `"ok"` when the process is serving requests.
+- `service` - Application name.
+- `environment` - `NODE_ENV` value (`development`/`production`).
+- `timestamp` - Server time, ISO 8601 UTC.
+- `uptime_seconds` - Seconds since process start.
+
+**Security note:** this endpoint exposes NO secrets, credentials, environment variables, stack traces, or internal topology. Do not add sensitive fields to it.
+
+---
+
 ## 10. Error Codes
 
 | Code | Description |
@@ -1905,3 +1942,4 @@ GET /api/v1/checkpoints
 |---------|------|--------|---------|
 | 1.0 | 2026-12-12 | Devin (Phase 1) | Initial API contract draft |
 | 1.1 | 2026-12-12 | Devin (Phase 1.1) | Audit corrections: auth transport docs, naming convention, ID semantics, in_progress status, missing endpoints (activities, evaluations, requirements, notifications, audit, checkpoints, sessions, invitations, org CRUD), work_date params, adjustment review endpoints, error codes |
+| 1.1.1 | 2026-12-12 | Devin (Phase 2.2.1.1) | Added §9g Infrastructure Endpoints — documented GET /api/v1/health (public, ApiResponse envelope, snake_case fields, no sensitive data) |

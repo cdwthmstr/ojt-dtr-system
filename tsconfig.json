@@ -3,6 +3,7 @@
   "references": [
     { "path": "packages/shared-types" },
     { "path": "packages/api-contracts" },
-    { "path": "packages/business-rules" }
+    { "path": "packages/business-rules" },
+    { "path": "server" }
   ]
 }
