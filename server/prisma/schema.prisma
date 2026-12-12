@@ -34,6 +34,39 @@ model users {
   updatedAt         DateTime      @updatedAt @db.Timestamptz
   deletedAt         DateTime?     @db.Timestamptz
 
+  user_roles        user_roles[]
+  sessions          sessions[]
+  intern_profiles   intern_profiles[]
+  supervisor_profiles supervisor_profiles[]
+  coordinator_profiles coordinator_profiles[]
+  batch_coordinators batch_coordinators[]
+  supervisor_assignments supervisor_assignments[]
+  attendance_events attendance_events[]
+  attendance_adjustments attendance_adjustments[]
+  attendance_verifications attendance_verifications[]
+  hour_ledger        hour_ledger[]
+  policies           policies[]
+  policy_versions    policy_versions[]
+  audit_logs         audit_logs[]
+  registered_devices registered_devices[]
+  sync_metadata      sync_metadata[]
+  performance_evaluations performance_evaluations[]
+  notifications      notifications[]
+  password_reset_tokens password_reset_tokens[]
+  email_verification_tokens email_verification_tokens[]
+
+  user_role_assignments user_roles[] @relation("UserRoleAssignedBy")
+  department_heads   departments[] @relation("DepartmentHead")
+  intern_supervisors intern_profiles[] @relation("InternSupervisor")
+  batch_coordinator_assignments batch_coordinators[] @relation("BatchCoordinatorAssignedBy")
+  supervisor_assignment_assignments supervisor_assignments[] @relation("SupervisorAssignmentAssignedBy")
+  attendance_verified_by attendance_records[] @relation("AttendanceVerifiedBy")
+  adjustment_reviewed_by attendance_adjustments[] @relation("AdjustmentReviewedBy")
+  policy_version_approved_by policy_versions[] @relation("PolicyVersionApprovedBy")
+  document_reviewed_by documents[] @relation("DocumentReviewedBy")
+  hour_ledger_reversed_by hour_ledger[] @relation("HourLedgerReversedBy")
+  invitation_invited_by invitation_tokens[] @relation("InvitationInvitedBy")
+
   @@index([email])
   @@index([googleId])
   @@index([isActive])
@@ -47,6 +80,8 @@ model roles {
   isSystem    Boolean  @default(false)
   createdAt   DateTime @default(now()) @db.Timestamptz
   updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  user_roles  user_roles[]
 }
 
 model user_roles {
@@ -56,6 +91,10 @@ model user_roles {
   assignedBy  String?   @db.Uuid
   assignedAt  DateTime  @default(now()) @db.Timestamptz
   expiresAt   DateTime?  @db.Timestamptz
+
+  user        users     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        roles     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  assignedByUser users?  @relation("UserRoleAssignedBy", fields: [assignedBy], references: [id])
 
   @@unique([userId, roleId])
 }
@@ -70,6 +109,8 @@ model sessions {
   expiresAt   DateTime  @db.Timestamptz
   createdAt   DateTime  @default(now()) @db.Timestamptz
   lastActivityAt DateTime @default(now()) @db.Timestamptz
+
+  user        users     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([token])
   @@index([userId])
@@ -91,6 +132,10 @@ model organizations {
   isActive      Boolean   @default(true)
   createdAt     DateTime  @default(now()) @db.Timestamptz
   updatedAt     DateTime  @updatedAt @db.Timestamptz
+
+  departments   departments[]
+  internship_sites internship_sites[]
+  batches       batches[]
 }
 
 model departments {
@@ -103,6 +148,12 @@ model departments {
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now()) @db.Timestamptz
   updatedAt       DateTime  @updatedAt @db.Timestamptz
+
+  organization    organizations @relation(fields: [organizationId], references: [id])
+  headUser        users?       @relation("DepartmentHead", fields: [headUserId], references: [id])
+  intern_profiles intern_profiles[]
+  supervisor_profiles supervisor_profiles[]
+  coordinator_profiles coordinator_profiles[]
 
   @@unique([organizationId, code])
 }
@@ -119,6 +170,11 @@ model internship_sites {
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now()) @db.Timestamptz
   updatedAt       DateTime  @updatedAt @db.Timestamptz
+
+  organization    organizations @relation(fields: [organizationId], references: [id])
+  intern_profiles intern_profiles[]
+  supervisor_profiles supervisor_profiles[]
+  supervisor_assignments supervisor_assignments[]
 }
 
 model batches {
@@ -132,6 +188,10 @@ model batches {
   isActive           Boolean   @default(true)
   createdAt          DateTime  @default(now()) @db.Timestamptz
   updatedAt          DateTime  @updatedAt @db.Timestamptz
+
+  organization       organizations @relation(fields: [organizationId], references: [id])
+  intern_profiles    intern_profiles[]
+  batch_coordinators batch_coordinators[]
 }
 
 model intern_profiles {
@@ -148,6 +208,19 @@ model intern_profiles {
   createdAt     DateTime  @default(now()) @db.Timestamptz
   updatedAt     DateTime  @updatedAt @db.Timestamptz
 
+  user          users     @relation(fields: [userId], references: [id])
+  department    departments? @relation(fields: [departmentId], references: [id])
+  batch         batches?  @relation(fields: [batchId], references: [id])
+  site          internship_sites? @relation(fields: [siteId], references: [id])
+  supervisor    users?    @relation("InternSupervisor", fields: [supervisorId], references: [id])
+  attendance_records attendance_records[]
+  supervisor_assignments supervisor_assignments[]
+  hour_ledger   hour_ledger[]
+  documents     documents[]
+  requirements_checklist requirements_checklist[]
+  daily_activities daily_activities[]
+  performance_evaluations performance_evaluations[]
+
   @@index([userId])
   @@index([batchId])
   @@index([supervisorId])
@@ -162,6 +235,10 @@ model supervisor_profiles {
   isActive      Boolean   @default(true)
   createdAt     DateTime  @default(now()) @db.Timestamptz
   updatedAt     DateTime  @updatedAt @db.Timestamptz
+
+  user          users     @relation(fields: [userId], references: [id])
+  department    departments? @relation(fields: [departmentId], references: [id])
+  site          internship_sites? @relation(fields: [siteId], references: [id])
 }
 
 model coordinator_profiles {
@@ -172,6 +249,9 @@ model coordinator_profiles {
   isActive      Boolean   @default(true)
   createdAt     DateTime  @default(now()) @db.Timestamptz
   updatedAt     DateTime  @updatedAt @db.Timestamptz
+
+  user          users     @relation(fields: [userId], references: [id])
+  department    departments? @relation(fields: [departmentId], references: [id])
 }
 
 model batch_coordinators {
@@ -181,6 +261,10 @@ model batch_coordinators {
   assignedBy  String?   @db.Uuid
   assignedAt  DateTime  @default(now()) @db.Timestamptz
   endedAt     DateTime?  @db.Timestamptz
+
+  batch       batches   @relation(fields: [batchId], references: [id])
+  coordinator users     @relation(fields: [coordinatorId], references: [id])
+  assignedByUser users? @relation("BatchCoordinatorAssignedBy", fields: [assignedBy], references: [id])
 
   @@index([batchId])
   @@index([coordinatorId])
@@ -195,6 +279,11 @@ model supervisor_assignments {
   assignedAt  DateTime  @default(now()) @db.Timestamptz
   endedAt     DateTime?  @db.Timestamptz
   endReason   String?   @db.Text
+
+  intern      intern_profiles @relation(fields: [internId], references: [id])
+  supervisor  users      @relation(fields: [supervisorId], references: [id])
+  site        internship_sites? @relation(fields: [siteId], references: [id])
+  assignedByUser users? @relation("SupervisorAssignmentAssignedBy", fields: [assignedBy], references: [id])
 
   @@index([internId])
   @@index([supervisorId])
@@ -229,6 +318,14 @@ model attendance_records {
   updatedAt         DateTime  @updatedAt @db.Timestamptz
   deletedAt         DateTime?  @db.Timestamptz
 
+  intern           intern_profiles @relation(fields: [internId], references: [id])
+  policyVersion    policy_versions? @relation(fields: [policyVersionId], references: [id])
+  verifiedByUser   users?       @relation("AttendanceVerifiedBy", fields: [verifiedBy], references: [id])
+  attendance_events attendance_events[]
+  attendance_adjustments attendance_adjustments[]
+  attendance_verifications attendance_verifications[]
+  hour_ledger       hour_ledger[]
+
   @@index([internId])
   @@index([workDate])
   @@index([status])
@@ -247,6 +344,10 @@ model attendance_events {
   payload             Json?     @db.JsonB
   createdBy           String    @db.Uuid
   createdAt           DateTime  @default(now()) @db.Timestamptz
+
+  attendanceRecord   attendance_records @relation(fields: [attendanceRecordId], references: [id])
+  createdByUser      users      @relation(fields: [createdBy], references: [id])
+  sync_metadata      sync_metadata[]
 
   @@index([attendanceRecordId])
   @@index([clientEventId])
@@ -268,6 +369,10 @@ model attendance_adjustments {
   createdAt           DateTime  @default(now()) @db.Timestamptz
   updatedAt           DateTime  @updatedAt @db.Timestamptz
 
+  attendanceRecord   attendance_records @relation(fields: [attendanceRecordId], references: [id])
+  requestedByUser    users      @relation(fields: [requestedBy], references: [id])
+  reviewedByUser     users?     @relation("AdjustmentReviewedBy", fields: [reviewedBy], references: [id])
+
   @@index([attendanceRecordId])
   @@index([status])
   @@index([requestedBy])
@@ -281,6 +386,9 @@ model attendance_verifications {
   comments            String?   @db.Text
   verifiedAt          DateTime  @default(now()) @db.Timestamptz
   createdAt           DateTime  @default(now()) @db.Timestamptz
+
+  attendanceRecord   attendance_records @relation(fields: [attendanceRecordId], references: [id])
+  verifier           users      @relation(fields: [verifierId], references: [id])
 
   @@index([attendanceRecordId])
   @@index([verifierId])
@@ -298,6 +406,12 @@ model hour_ledger {
   createdAt         DateTime  @default(now()) @db.Timestamptz
   reversedAt        DateTime? @db.Timestamptz
   reversedBy        String?   @db.Uuid
+
+  intern           intern_profiles @relation(fields: [internId], references: [id])
+  attendanceRecord attendance_records? @relation(fields: [attendanceRecordId], references: [id])
+  policyVersion    policy_versions? @relation(fields: [policyVersionId], references: [id])
+  createdByUser    users      @relation(fields: [createdBy], references: [id])
+  reversedByUser   users?     @relation("HourLedgerReversedBy", fields: [reversedBy], references: [id])
 
   @@index([internId])
   @@index([attendanceRecordId])
@@ -320,6 +434,9 @@ model policies {
   createdBy     String    @db.Uuid
   createdAt     DateTime  @default(now()) @db.Timestamptz
   updatedAt     DateTime  @updatedAt @db.Timestamptz
+
+  createdByUser users     @relation(fields: [createdBy], references: [id])
+  policy_versions policy_versions[]
 }
 
 model policy_versions {
@@ -333,6 +450,12 @@ model policy_versions {
   createdAt       DateTime  @default(now()) @db.Timestamptz
   approvedBy      String?   @db.Uuid
   approvedAt      DateTime?  @db.Timestamptz
+
+  policy          policies  @relation(fields: [policyId], references: [id])
+  createdByUser   users     @relation(fields: [createdBy], references: [id])
+  approvedByUser  users?    @relation("PolicyVersionApprovedBy", fields: [approvedBy], references: [id])
+  attendance_records attendance_records[]
+  hour_ledger     hour_ledger[]
 
   @@unique([policyId, versionNumber])
 }
@@ -359,6 +482,10 @@ model documents {
   updatedAt     DateTime  @updatedAt @db.Timestamptz
   deletedAt     DateTime?  @db.Timestamptz
 
+  intern        intern_profiles @relation(fields: [internId], references: [id])
+  reviewedByUser users?       @relation("DocumentReviewedBy", fields: [reviewedBy], references: [id])
+  requirements_checklist requirements_checklist[]
+
   @@index([internId])
   @@index([documentType])
   @@index([status])
@@ -376,6 +503,9 @@ model requirements_checklist {
   completedAt    DateTime? @db.Timestamptz
   createdAt      DateTime  @default(now()) @db.Timestamptz
   updatedAt      DateTime  @updatedAt @db.Timestamptz
+
+  intern        intern_profiles @relation(fields: [internId], references: [id])
+  document      documents?      @relation(fields: [documentId], references: [id])
 }
 
 // ============================================================
@@ -393,6 +523,8 @@ model audit_logs {
   ipAddress  String?   @db.Inet
   userAgent   String?   @db.Text
   createdAt  DateTime  @default(now()) @db.Timestamptz
+
+  user        users?    @relation(fields: [userId], references: [id])
 
   @@index([userId])
   @@index([entityType, entityId])
@@ -417,6 +549,8 @@ model registered_devices {
   createdAt    DateTime  @default(now()) @db.Timestamptz
   updatedAt    DateTime  @updatedAt @db.Timestamptz
 
+  user         users     @relation(fields: [userId], references: [id])
+
   @@index([userId])
   @@index([deviceId])
 }
@@ -435,6 +569,9 @@ model sync_metadata {
   retryCount        Int       @default(0)
   createdAt         DateTime  @default(now()) @db.Timestamptz
   syncedAt          DateTime? @db.Timestamptz
+
+  attendanceEvent   attendance_events? @relation(fields: [serverEventId], references: [id])
+  user              users      @relation(fields: [userId], references: [id])
 
   @@index([clientEventId])
   @@index([userId])
@@ -456,6 +593,8 @@ model daily_activities {
   createdAt       DateTime  @default(now()) @db.Timestamptz
   updatedAt       DateTime  @updatedAt @db.Timestamptz
 
+  intern          intern_profiles @relation(fields: [internId], references: [id])
+
   @@index([internId])
   @@index([date])
 }
@@ -474,6 +613,9 @@ model performance_evaluations {
   comments        String?   @db.Text
   evaluatedAt     DateTime  @default(now()) @db.Timestamptz
   createdAt       DateTime  @default(now()) @db.Timestamptz
+
+  intern          intern_profiles @relation(fields: [internId], references: [id])
+  supervisor      users      @relation(fields: [supervisorId], references: [id])
 }
 
 // ============================================================
@@ -493,6 +635,8 @@ model notifications {
   readAt      DateTime? @db.Timestamptz
   createdAt   DateTime  @default(now()) @db.Timestamptz
 
+  user        users     @relation(fields: [userId], references: [id])
+
   @@index([userId, isRead, createdAt(sort: Desc)])
   @@index([entityType, entityId])
 }
@@ -508,6 +652,8 @@ model password_reset_tokens {
   expiresAt  DateTime  @db.Timestamptz
   usedAt     DateTime? @db.Timestamptz
   createdAt DateTime  @default(now()) @db.Timestamptz
+
+  user       users     @relation(fields: [userId], references: [id])
 }
 
 model email_verification_tokens {
@@ -517,6 +663,8 @@ model email_verification_tokens {
   expiresAt  DateTime  @db.Timestamptz
   usedAt     DateTime? @db.Timestamptz
   createdAt DateTime  @default(now()) @db.Timestamptz
+
+  user       users     @relation(fields: [userId], references: [id])
 }
 
 model invitation_tokens {
@@ -529,4 +677,6 @@ model invitation_tokens {
   usedAt      DateTime? @db.Timestamptz
   acceptedAt   DateTime? @db.Timestamptz
   createdAt   DateTime  @default(now()) @db.Timestamptz
+
+  invitedByUser users?  @relation("InvitationInvitedBy", fields: [invitedBy], references: [id])
 }
