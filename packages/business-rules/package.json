@@ -1,0 +1,17 @@
+{
+  "name": "@ojt-dtr/business-rules",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared business logic for OJT DTR System",
+  "main": "index.ts",
+  "types": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ojt-dtr/shared-types": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  }
+}
