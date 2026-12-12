@@ -1,0 +1,532 @@
+// Prisma Schema for OJT DTR System
+// Transcribed from docs/database/erd-data-dictionary.md
+// PostgreSQL 18.4+, Node.js 24+
+// 29+ tables (actual count may vary; transcribed as documented in ERD)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// 2.1 Users & Authentication
+// ============================================================
+
+model users {
+  id                String        @id @default(uuid()) @db.Uuid
+  email             String        @unique @db.VarChar(255)
+  phone             String?       @db.VarChar(50)
+  passwordHash      String?       @db.VarChar(255)
+  firstName         String        @db.VarChar(100)
+  lastName          String        @db.VarChar(100)
+  googleId          String?       @unique @db.VarChar(255)
+  avatarUrl         String?       @db.Text
+  isActive          Boolean       @default(true)
+  emailVerified     Boolean       @default(false)
+  failedAttempts    Int           @default(0)
+  lockedUntil       DateTime?     @db.Timestamptz
+  lastLoginAt       DateTime?     @db.Timestamptz
+  createdAt         DateTime      @default(now()) @db.Timestamptz
+  updatedAt         DateTime      @updatedAt @db.Timestamptz
+  deletedAt         DateTime?     @db.Timestamptz
+
+  @@index([email])
+  @@index([googleId])
+  @@index([isActive])
+}
+
+model roles {
+  id          String   @id @db.Uuid
+  name        String   @unique @db.VarChar(50)
+  description String?  @db.Text
+  permissions Json     @db.JsonB
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+}
+
+model user_roles {
+  id          String    @id @db.Uuid
+  userId      String    @db.Uuid
+  roleId      String    @db.Uuid
+  assignedBy  String?   @db.Uuid
+  assignedAt  DateTime  @default(now()) @db.Timestamptz
+  expiresAt   DateTime?  @db.Timestamptz
+
+  @@unique([userId, roleId])
+}
+
+model sessions {
+  id          String    @id @db.Uuid
+  userId      String    @db.Uuid
+  token       String    @unique @db.VarChar(255)
+  deviceInfo  Json?     @db.JsonB
+  ipAddress   String?   @db.Inet
+  userAgent   String?   @db.Text
+  expiresAt   DateTime  @db.Timestamptz
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+  lastActivityAt DateTime @default(now()) @db.Timestamptz
+
+  @@index([token])
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ============================================================
+// 2.2 Organization Structure
+// ============================================================
+
+model organizations {
+  id            String    @id @db.Uuid
+  name          String    @db.VarChar(255)
+  code          String    @unique @db.VarChar(50)
+  description   String?   @db.Text
+  address       String?   @db.Text
+  contactEmail  String?   @db.VarChar(255)
+  contactPhone  String?   @db.VarChar(50)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @db.Timestamptz
+}
+
+model departments {
+  id              String    @id @db.Uuid
+  organizationId  String    @db.Uuid
+  name            String    @db.VarChar(255)
+  code            String    @db.VarChar(50)
+  description     String?   @db.Text
+  headUserId      String?   @db.Uuid
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+
+  @@unique([organizationId, code])
+}
+
+model internship_sites {
+  id              String    @id @db.Uuid
+  organizationId  String    @db.Uuid
+  name            String    @db.VarChar(255)
+  code            String    @db.VarChar(50)
+  address         String?   @db.Text
+  contactPerson   String?   @db.VarChar(255)
+  contactEmail    String?   @db.VarChar(255)
+  contactPhone    String?   @db.VarChar(50)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+}
+
+model batches {
+  id                 String    @id @db.Uuid
+  organizationId     String    @db.Uuid
+  name               String    @db.VarChar(255)
+  code               String    @db.VarChar(50)
+  startDate          DateTime  @db.Date
+  endDate            DateTime? @db.Date
+  totalHoursRequired Int?      @db.Integer
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now()) @db.Timestamptz
+  updatedAt          DateTime  @updatedAt @db.Timestamptz
+}
+
+model intern_profiles {
+  id            String    @id @db.Uuid
+  userId        String    @unique @db.Uuid
+  studentId     String    @unique @db.VarChar(100)
+  departmentId  String?   @db.Uuid
+  batchId       String?   @db.Uuid
+  siteId        String?   @db.Uuid
+  supervisorId  String?   @db.Uuid
+  startDate     DateTime? @db.Date
+  endDate       DateTime? @db.Date
+  status        String    @default("active") @db.VarChar(50)
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @db.Timestamptz
+
+  @@index([userId])
+  @@index([batchId])
+  @@index([supervisorId])
+}
+
+model supervisor_profiles {
+  id            String    @id @db.Uuid
+  userId        String    @unique @db.Uuid
+  employeeId    String?   @unique @db.VarChar(100)
+  departmentId  String?   @db.Uuid
+  siteId        String?   @db.Uuid
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @db.Timestamptz
+}
+
+model coordinator_profiles {
+  id            String    @id @db.Uuid
+  userId        String    @unique @db.Uuid
+  employeeId    String?   @unique @db.VarChar(100)
+  departmentId  String?   @db.Uuid
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @db.Timestamptz
+}
+
+model batch_coordinators {
+  id          String    @id @db.Uuid
+  batchId     String    @db.Uuid
+  coordinatorId String    @db.Uuid
+  assignedBy  String?   @db.Uuid
+  assignedAt  DateTime  @default(now()) @db.Timestamptz
+  endedAt     DateTime?  @db.Timestamptz
+
+  @@index([batchId])
+  @@index([coordinatorId])
+}
+
+model supervisor_assignments {
+  id          String    @id @db.Uuid
+  internId    String    @db.Uuid
+  supervisorId String    @db.Uuid
+  siteId      String?   @db.Uuid
+  assignedBy  String?   @db.Uuid
+  assignedAt  DateTime  @default(now()) @db.Timestamptz
+  endedAt     DateTime?  @db.Timestamptz
+  endReason   String?   @db.Text
+
+  @@index([internId])
+  @@index([supervisorId])
+  @@index([internId, supervisorId])
+}
+
+// ============================================================
+// 2.3 Attendance & DTR
+// ============================================================
+
+model attendance_records {
+  id                String    @id @db.Uuid
+  internId          String    @db.Uuid
+  workDate          DateTime  @db.Date
+  timeIn            DateTime?  @db.Timestamptz
+  timeOut           DateTime?  @db.Timestamptz
+  breakMinutes      Int       @default(0)
+  breakStart        DateTime?  @db.Timestamptz
+  breakEnd          DateTime?  @db.Timestamptz
+  notes             String?   @db.Text
+  status            String    @default("in_progress") @db.VarChar(50)
+  rawHours          Decimal?  @db.Decimal(5, 2)
+  netHours          Decimal?  @db.Decimal(5, 2)
+  regularHours      Decimal?  @db.Decimal(5, 2)
+  overtimeHours     Decimal?  @db.Decimal(5, 2)
+  verifiedHours     Decimal?  @db.Decimal(5, 2)
+  policyVersionId   String?   @db.Uuid
+  verifiedBy        String?   @db.Uuid
+  verifiedAt        DateTime? @db.Timestamptz
+  rejectionReason   String?   @db.Text
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+  deletedAt         DateTime?  @db.Timestamptz
+
+  @@index([internId])
+  @@index([workDate])
+  @@index([status])
+  @@index([internId, workDate])
+  @@index([internId, timeIn, timeOut])
+}
+
+model attendance_events {
+  id                  String    @id @db.Uuid
+  attendanceRecordId String    @db.Uuid
+  eventType           String    @db.VarChar(50)
+  eventTimestamp      DateTime  @db.Timestamptz
+  deviceTimestamp     DateTime?  @db.Timestamptz
+  serverTimestamp     DateTime  @default(now()) @db.Timestamptz
+  clientEventId       String?   @unique @db.VarChar(255)
+  payload             Json?     @db.JsonB
+  createdBy           String    @db.Uuid
+  createdAt           DateTime  @default(now()) @db.Timestamptz
+
+  @@index([attendanceRecordId])
+  @@index([clientEventId])
+  @@index([eventTimestamp])
+}
+
+model attendance_adjustments {
+  id                  String    @id @db.Uuid
+  attendanceRecordId String    @db.Uuid
+  adjustmentType      String    @db.VarChar(50)
+  reason              String    @db.Text
+  originalValues      Json      @db.JsonB
+  newValues           Json      @db.JsonB
+  requestedBy         String    @db.Uuid
+  requestedAt         DateTime  @default(now()) @db.Timestamptz
+  reviewedBy           String?   @db.Uuid
+  reviewedAt           DateTime? @db.Timestamptz
+  status              String    @default("pending") @db.VarChar(50)
+  createdAt           DateTime  @default(now()) @db.Timestamptz
+  updatedAt           DateTime  @updatedAt @db.Timestamptz
+
+  @@index([attendanceRecordId])
+  @@index([status])
+  @@index([requestedBy])
+}
+
+model attendance_verifications {
+  id                  String    @id @db.Uuid
+  attendanceRecordId String    @db.Uuid
+  verifierId          String    @db.Uuid
+  verificationType    String    @db.VarChar(50)
+  comments            String?   @db.Text
+  verifiedAt          DateTime  @default(now()) @db.Timestamptz
+  createdAt           DateTime  @default(now()) @db.Timestamptz
+
+  @@index([attendanceRecordId])
+  @@index([verifierId])
+}
+
+model hour_ledger {
+  id                String    @id @db.Uuid
+  internId          String    @db.Uuid
+  attendanceRecordId String?   @db.Uuid
+  entryType         String    @db.VarChar(50)
+  hours             Decimal   @db.Decimal(5, 2)
+  description       String?   @db.Text
+  policyVersionId   String?   @db.Uuid
+  createdBy         String    @db.Uuid
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  reversedAt        DateTime? @db.Timestamptz
+  reversedBy        String?   @db.Uuid
+
+  @@index([internId])
+  @@index([attendanceRecordId])
+  @@index([entryType])
+  @@index([createdAt])
+}
+
+// ============================================================
+// 2.4 Policies & Configuration
+// ============================================================
+
+model policies {
+  id            String    @id @db.Uuid
+  name          String    @db.VarChar(255)
+  description   String?   @db.Text
+  policyType    String    @db.VarChar(50)
+  scope         String    @db.VarChar(50)
+  scopeId       String?   @db.Uuid
+  isActive      Boolean   @default(true)
+  createdBy     String    @db.Uuid
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @db.Timestamptz
+}
+
+model policy_versions {
+  id              String    @id @db.Uuid
+  policyId        String    @db.Uuid
+  versionNumber   Int
+  rules           Json      @db.JsonB
+  effectiveFrom   DateTime  @db.Date
+  effectiveTo     DateTime?  @db.Date
+  createdBy       String    @db.Uuid
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  approvedBy      String?   @db.Uuid
+  approvedAt      DateTime?  @db.Timestamptz
+
+  @@unique([policyId, versionNumber])
+}
+
+// ============================================================
+// 2.5 Documents & Requirements
+// ============================================================
+
+model documents {
+  id            String    @id @db.Uuid
+  internId      String    @db.Uuid
+  documentType String    @db.VarChar(50)
+  title         String    @db.VarChar(255)
+  fileUrl       String    @db.Text
+  fileName      String    @db.VarChar(255)
+  fileSize      Int       @db.Integer
+  mimeType      String    @db.VarChar(100)
+  status        String    @default("pending") @db.VarChar(50)
+  submittedAt   DateTime  @default(now()) @db.Timestamptz
+  reviewedBy     String?   @db.Uuid
+  reviewedAt     DateTime? @db.Timestamptz
+  rejectionReason String?   @db.Text
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @db.Timestamptz
+  deletedAt     DateTime?  @db.Timestamptz
+
+  @@index([internId])
+  @@index([documentType])
+  @@index([status])
+}
+
+model requirements_checklist {
+  id             String    @id @db.Uuid
+  internId       String    @db.Uuid
+  requirementType String    @db.VarChar(50)
+  requirementName String    @db.VarChar(255)
+  description    String?   @db.Text
+  dueDate        DateTime? @db.Date
+  status         String    @default("pending") @db.VarChar(50)
+  documentId     String?   @db.Uuid
+  completedAt    DateTime? @db.Timestamptz
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+}
+
+// ============================================================
+// 2.6 Audit & Logging
+// ============================================================
+
+model audit_logs {
+  id          String    @id @db.Uuid
+  userId      String?   @db.Uuid
+  action      String    @db.VarChar(100)
+  entityType  String    @db.VarChar(50)
+  entityId    String?   @db.Uuid
+  oldValues   Json?     @db.JsonB
+  newValues   Json?     @db.JsonB
+  ipAddress  String?   @db.Inet
+  userAgent   String?   @db.Text
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([action])
+}
+
+// ============================================================
+// 2.7 Sync & Devices
+// ============================================================
+
+model registered_devices {
+  id           String    @id @db.Uuid
+  userId       String    @db.Uuid
+  deviceId     String    @unique @db.VarChar(255)
+  platform     String    @db.VarChar(20)
+  appVersion   String    @db.VarChar(50)
+  deviceName   String?   @db.VarChar(255)
+  osVersion    String?   @db.VarChar(50)
+  lastSyncAt   DateTime? @db.Timestamptz
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @db.Timestamptz
+
+  @@index([userId])
+  @@index([deviceId])
+}
+
+model sync_metadata {
+  id                String    @id @db.Uuid
+  clientEventId      String    @unique @db.VarChar(255)
+  serverEventId     String?   @db.Uuid
+  deviceId          String    @db.VarChar(255)
+  userId            String    @db.Uuid
+  syncStatus        String    @db.VarChar(50)
+  deviceTimestamp   DateTime  @db.Timestamptz
+  serverTimestamp   DateTime? @db.Timestamptz
+  payload           Json      @db.JsonB
+  errorMessage      String?   @db.Text
+  retryCount        Int       @default(0)
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  syncedAt          DateTime? @db.Timestamptz
+
+  @@index([clientEventId])
+  @@index([userId])
+  @@index([syncStatus])
+  @@index([deviceId])
+}
+
+// ============================================================
+// 2.8 Activities & Progress
+// ============================================================
+
+model daily_activities {
+  id              String    @id @db.Uuid
+  internId        String    @db.Uuid
+  date            DateTime  @db.Date
+  description     String    @db.Text
+  hoursSpent      Decimal?  @db.Decimal(4, 2)
+  supervisorNotes String?   @db.Text
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+
+  @@index([internId])
+  @@index([date])
+}
+
+model performance_evaluations {
+  id              String    @id @db.Uuid
+  internId        String    @db.Uuid
+  supervisorId    String    @db.Uuid
+  evaluationPeriod String    @db.VarChar(50)
+  knowledgeScore  Decimal?  @db.Decimal(6, 2)
+  skillsScore     Decimal?  @db.Decimal(6, 2)
+  overallScore    Decimal?  @db.Decimal(6, 2)
+  knowledgeRating Int?      @db.SmallInt
+  skillsRating    Int?      @db.SmallInt
+  overallRating   Int?      @db.SmallInt
+  comments        String?   @db.Text
+  evaluatedAt     DateTime  @default(now()) @db.Timestamptz
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+}
+
+// ============================================================
+// 2.9 Notifications (MVP: in-app only)
+// ============================================================
+
+model notifications {
+  id          String    @id @db.Uuid
+  userId      String    @db.Uuid
+  type        String    @db.VarChar(50)
+  title       String    @db.VarChar(255)
+  body        String?   @db.Text
+  entityType  String?   @db.VarChar(50)
+  entityId    String?   @db.Uuid
+  channel     String    @default("in_app") @db.VarChar(20)
+  isRead      Boolean   @default(false)
+  readAt      DateTime? @db.Timestamptz
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+}
+
+// ============================================================
+// 2.10 Security Tokens
+// ============================================================
+
+model password_reset_tokens {
+  id         String    @id @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique @db.VarChar(64)
+  expiresAt  DateTime  @db.Timestamptz
+  usedAt     DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+}
+
+model email_verification_tokens {
+  id         String    @id @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique @db.VarChar(64)
+  expiresAt  DateTime  @db.Timestamptz
+  usedAt     DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+}
+
+model invitation_tokens {
+  id          String    @id @db.Uuid
+  email       String    @db.VarChar(255)
+  tokenHash   String    @unique @db.VarChar(64)
+  roleName    String?   @db.VarChar(50)
+  invitedBy   String?   @db.Uuid
+  expiresAt   DateTime  @db.Timestamptz
+  usedAt      DateTime? @db.Timestamptz
+  acceptedAt   DateTime? @db.Timestamptz
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+}
