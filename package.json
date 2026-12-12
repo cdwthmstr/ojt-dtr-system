@@ -10,12 +10,13 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present",
+    "build": "tsc -b",
+    "clean": "tsc -b --clean",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "db:migrate": "npm run db:migrate --workspace=server",
-    "db:seed": "npm run db:seed --workspace=server"
+    "db:migrate": "npm run db:migrate --workspace=server --if-present",
+    "db:seed": "npm run db:seed --workspace=server --if-present"
   },
   "devDependencies": {
     "typescript": "^5.3.0"

@@ -1,0 +1,7 @@
+{
+  "name": "@ojt-dtr/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OJT DTR System backend (Express + TypeScript) — scaffold pending Phase 2.2",
+  "scripts": {}
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@ojt-dtr/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OJT DTR System web app (React + Vite) — scaffold pending later phase",
+  "scripts": {}
+}
