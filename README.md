@@ -33,6 +33,26 @@ npm install
 npm run dev
 ```
 
+## Database Setup
+
+Prisma migrations require the `btree_gist` PostgreSQL extension (used by the `attendance_records` overlap EXCLUDE constraint). `prisma migrate deploy` does **not** install extensions automatically — provision it once per database before running migrations:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+```
+
+Extension installation requires an appropriately privileged PostgreSQL administrator (e.g. a superuser or a role granted `CREATE` on the database). The application database role does not need — and should not be granted — superuser privileges; extension provisioning and normal application database access are separate responsibilities. Repeat this step for every new database environment.
+
+Verify the extension is installed:
+
+```sql
+SELECT extname, extversion
+FROM pg_extension
+WHERE extname = 'btree_gist';
+```
+
+Expected result: one row with `extname = btree_gist` and a version (e.g. `1.8`). If no row is returned, run `CREATE EXTENSION` above as an administrator before proceeding with `npm run db:migrate`.
+
 ## Documentation
 
 See Notion for canonical project documentation:
